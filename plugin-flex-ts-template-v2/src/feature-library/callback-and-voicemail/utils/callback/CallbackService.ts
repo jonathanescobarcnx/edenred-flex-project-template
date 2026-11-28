@@ -19,6 +19,22 @@ export interface FetchVoicemailResponse {
   recording: string;
 }
 
+type CallbackCallSidAttributes = {
+  call_sid?: string;
+  CallSid?: string;
+  callSid?: string;
+  conference?: {
+    participants?: {
+      customer?: string;
+    };
+  };
+};
+
+type CallbackConversationAttributes = NonNullable<TaskAttributes['conversations']> & {
+  call_sid?: string;
+  CallSid?: string;
+};
+
 class CallbackService extends ApiService {
   async fetchVoicemail(recordingSid: string): Promise<FetchVoicemailResponse> {
     return this.#fetchVoicemail(recordingSid);
@@ -47,18 +63,24 @@ class CallbackService extends ApiService {
           // Don't pass SIP caller IDs, because they cannot be used.
           const callerId = numberToCallFrom && !numberToCallFrom.startsWith('sip:') ? numberToCallFrom : undefined;
           
-          function getCallSid(task, conversations) {
-            let attrs = {};
+          function getCallSid(
+            task: Flex.ITask,
+            conversations: CallbackConversationAttributes | undefined,
+          ): string | undefined {
+            let attrs: CallbackCallSidAttributes = {};
 
             if (task?.attributes) {
               if (typeof task.attributes === 'string') {
                 try {
-                  attrs = JSON.parse(task.attributes);
+                  const parsedAttributes: unknown = JSON.parse(task.attributes);
+                  if (parsedAttributes && typeof parsedAttributes === 'object') {
+                    attrs = parsedAttributes as CallbackCallSidAttributes;
+                  }
                 } catch (e) {
                   attrs = {};
                 }
-              } else if (typeof task.attributes === 'object') {
-                attrs = task.attributes;
+              } else if (typeof task.attributes === 'object' && task.attributes !== null) {
+                attrs = task.attributes as CallbackCallSidAttributes;
               }
             }
 
