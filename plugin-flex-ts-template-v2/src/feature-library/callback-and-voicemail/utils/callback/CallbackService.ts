@@ -19,22 +19,6 @@ export interface FetchVoicemailResponse {
   recording: string;
 }
 
-type CallbackCallSidAttributes = {
-  call_sid?: string;
-  CallSid?: string;
-  callSid?: string;
-  conference?: {
-    participants?: {
-      customer?: string;
-    };
-  };
-};
-
-type CallbackConversationAttributes = NonNullable<TaskAttributes['conversations']> & {
-  call_sid?: string;
-  CallSid?: string;
-};
-
 class CallbackService extends ApiService {
   async fetchVoicemail(recordingSid: string): Promise<FetchVoicemailResponse> {
     return this.#fetchVoicemail(recordingSid);
@@ -62,45 +46,13 @@ class CallbackService extends ApiService {
           const { numberToCall: destination, numberToCallFrom } = callBackData;
           // Don't pass SIP caller IDs, because they cannot be used.
           const callerId = numberToCallFrom && !numberToCallFrom.startsWith('sip:') ? numberToCallFrom : undefined;
-          
-          function getCallSid(
-            task: Flex.ITask,
-            conversations: CallbackConversationAttributes | undefined,
-          ): string | undefined {
-            let attrs: CallbackCallSidAttributes = {};
-
-            if (task?.attributes) {
-              if (typeof task.attributes === 'string') {
-                try {
-                  const parsedAttributes: unknown = JSON.parse(task.attributes);
-                  if (parsedAttributes && typeof parsedAttributes === 'object') {
-                    attrs = parsedAttributes as CallbackCallSidAttributes;
-                  }
-                } catch (e) {
-                  attrs = {};
-                }
-              } else if (typeof task.attributes === 'object' && task.attributes !== null) {
-                attrs = task.attributes as CallbackCallSidAttributes;
-              }
-            }
-
-            return (
-              attrs.call_sid ||
-              attrs.CallSid ||
-              attrs.callSid ||
-              attrs.conference?.participants?.customer ||
-              conversations?.call_sid ||
-              conversations?.CallSid ||
-              task?.taskSid
-            );
-          }
 
           const outboundCallTaskAttributes = {
             ...task.attributes,
             taskType: 'callback-outbound',
             conversations: {
+              ...conversations,
               conversation_id: conversations?.conversation_id || task.taskSid,
-              conversation_attribute_1: conversations?.conversation_attribute_1 || getCallSid(task, conversations),
             },
             autoClose: true,
             parentTask: task.sid,
