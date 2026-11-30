@@ -19,6 +19,13 @@ export interface FetchVoicemailResponse {
   recording: string;
 }
 
+type CallbackConversations = NonNullable<TaskAttributes['conversations']> & {
+  call_sid?: string;
+  CallSid?: string;
+  callSid?: string;
+  attr_1?: string;
+};
+
 class CallbackService extends ApiService {
   async fetchVoicemail(recordingSid: string): Promise<FetchVoicemailResponse> {
     return this.#fetchVoicemail(recordingSid);
@@ -41,17 +48,26 @@ class CallbackService extends ApiService {
         // the outbound call needs to be in a ringing state before it will
         // block on the voice channel which presents a race condition
         const { queueSid } = task;
-        const { callBackData, conversations } = task.attributes as TaskAttributes;
+        const taskAttributes = task.attributes as TaskAttributes;
+        const { callBackData } = taskAttributes;
+        const conversations = taskAttributes.conversations as CallbackConversations | undefined;
         if (callBackData) {
           const { numberToCall: destination, numberToCallFrom } = callBackData;
           // Don't pass SIP caller IDs, because they cannot be used.
           const callerId = numberToCallFrom && !numberToCallFrom.startsWith('sip:') ? numberToCallFrom : undefined;
+          const callSid =
+            conversations?.call_sid ||
+            conversations?.CallSid ||
+            conversations?.callSid ||
+            conversations?.attr_1 ||
+            taskAttributes.call_sid;
 
           const outboundCallTaskAttributes = {
             ...task.attributes,
             taskType: 'callback-outbound',
             conversations: {
               ...conversations,
+              ...(callSid ? { conversation_attribute_1: callSid } : {}),
               conversation_id: conversations?.conversation_id || task.taskSid,
             },
             autoClose: true,

@@ -44,6 +44,14 @@ exports.createCallbackTask = async (parameters) => {
       originalConversations = {};
     }
   }
+  const originalCallSid =
+    originalConversations?.call_sid ||
+    originalConversations?.CallSid ||
+    originalConversations?.callSid ||
+    originalConversations?.attr_1 ||
+    originalTask?.attributes?.call_sid ||
+    originalTask?.attributes?.CallSid ||
+    originalTask?.attributes?.callSid;
 
   // setup required task attributes for task
   // use provided values, fall back to original task if provided
@@ -69,6 +77,9 @@ exports.createCallbackTask = async (parameters) => {
     direction: 'inbound',
     conversations: {
       ...originalConversations,
+      ...(taskType === 'callback' && originalCallSid
+        ? { conversation_attribute_1: originalCallSid }
+        : {}),
       conversation_id: conversation_id || originalConversations?.conversation_id || originalTask?.sid,
     },
   };
