@@ -8,6 +8,14 @@ import logger from '../../../utils/logger';
 const instanceSid = Flex.Manager.getInstance().serviceConfiguration.flex_service_instance_sid;
 const STORAGE_KEY = `hang_up_by_${instanceSid}`;
 
+type HangUpByTaskAttributes = {
+  conference?: unknown;
+  taskType?: string;
+};
+
+export const isCallTask = (taskAttributes?: HangUpByTaskAttributes | null): boolean =>
+  Boolean(taskAttributes?.conference) || taskAttributes?.taskType === 'callback-outbound';
+
 export const getHangUpBy = () => {
   const storageValue = localStorage.getItem(STORAGE_KEY);
 
@@ -169,8 +177,7 @@ export const setHangUpByAttribute = async (
     return;
   }
 
-  if (taskAttributes && !taskAttributes.conference) {
-    // no conference? no call! this functionality is call-specific, so return.
+  if (!isCallTask(taskAttributes)) {
     return;
   }
 

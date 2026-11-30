@@ -8,8 +8,7 @@ import logger from '../../../../utils/logger';
 
 export const eventName = FlexEvent.taskWrapup;
 export const eventHook = async (_flex: typeof Flex, _manager: Flex.Manager, task: Flex.ITask) => {
-  if (task.attributes && !task.attributes.conference) {
-    // no conference? no call! this functionality is call-specific, so return.
+  if (!HangUpByHelper.isCallTask(task.attributes)) {
     return;
   }
 
